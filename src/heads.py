@@ -38,8 +38,8 @@ def head_probs(head, X, device="cuda", chunk=8192):
     return np.concatenate(out)
 
 
-def train_linear_head(X_train, y_train, val_sets, n_classes=5, class_weights=None, seed=42, lr=1e-2,
-                      weight_decay=1e-4, epochs=60, patience=8, batch_size=64, device="cuda"):
+def train_linear_head(X_train, y_train, val_sets, n_classes=5, class_weights=None, seed=42, lr=1e-3,
+                      weight_decay=1e-4, epochs=60, patience=8, batch_size=512, device="cuda"):
     """Train a linear head with AdamW and cross-entropy. val_sets = {name: (X_val, y_val)} of REAL validation data.
     Early stopping on the mean QWK over the validation sets. Returns (best head state, best val QWK, best epoch, history)."""
     torch.manual_seed(seed)
@@ -61,7 +61,7 @@ def train_linear_head(X_train, y_train, val_sets, n_classes=5, class_weights=Non
             loss = loss_fn(head(Xt[idx]), yt[idx])
             loss.backward()
             opt.step()
-            total += loss.detach().item() * len(idx)
+            total += float(loss.detach()) * len(idx)
         q = float(np.mean([metrics_from_cm(confusion(yv, head_probs(head, Xv, device).argmax(1), n_classes))[0]
                            for Xv, yv in val_sets.values()]))
         hist.append(dict(epoch=epoch, train_loss=total / len(yt), val_qwk=q))

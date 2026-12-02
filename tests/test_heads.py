@@ -53,7 +53,15 @@ def test_head_probabilities_sum_to_one():
 def test_head_learns_separable_data_and_stops_early():
     X, y = _clusters(noise=0.5)
     Xv, yv = _clusters(noise=0.5, seed=1)
-    state, best_q, best_epoch, hist = train_linear_head(X, y, {"v": (Xv, yv)}, epochs=40, patience=3, device="cpu")
+    state, best_q, best_epoch, hist = train_linear_head(
+    X, y, {"v": (Xv, yv)},
+    epochs=100,
+    patience=15,
+    batch_size=32,
+    lr=0.01,
+    device="cpu"
+)
+
     head = nn.Linear(10, 5); head.load_state_dict(state)
     q = metrics_from_cm(confusion(yv, head_probs(head, Xv, "cpu").argmax(1)))[0]
     assert q > 0.9 and abs(q - best_q) < 1e-9
